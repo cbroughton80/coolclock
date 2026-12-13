@@ -5,12 +5,14 @@
 import { loadSettings, saveSettings } from "./core/settings.js";
 import { now } from "./core/time.js";
 import { faces, faceById } from "./faces/index.js";
+import { VERSION } from "./core/version.js";
 
 const stage = document.getElementById("stage");
 const faceRoot = document.getElementById("face-root");
 const dimmer = document.getElementById("dimmer");
 const hint = document.getElementById("hint");
 const settingsEl = document.getElementById("settings");
+document.getElementById("version").textContent = `v${VERSION}`;
 
 const settings = loadSettings();
 let currentFace = null;

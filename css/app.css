@@ -136,6 +136,13 @@ html, body {
   font-weight: 600;
 }
 
+.version {
+  margin: 12px 0 0;
+  text-align: right;
+  font-size: 13px;
+  color: #888;
+}
+
 .row {
   display: flex;
   align-items: center;
