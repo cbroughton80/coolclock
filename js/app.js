@@ -18,8 +18,8 @@ let currentHandle = null;
 
 function applyAspect() {
   if (settings.aspect === "4:3") {
-    faceRoot.style.width = "min(100vw, 133.333vh)";
-    faceRoot.style.height = "min(100vh, 75vw)";
+    faceRoot.style.width = "min(100vw, 133.333dvh)";
+    faceRoot.style.height = "min(100dvh, 75vw)";
   } else {
     faceRoot.style.width = "100%";
     faceRoot.style.height = "100%";
@@ -193,7 +193,29 @@ document.addEventListener("visibilitychange", () => {
 });
 window.addEventListener("pointerdown", requestWakeLock, { once: true });
 
+// --- visible viewport -------------------------------------------------
+// CSS dvh handles most browsers, but sizing the stage from the visual
+// viewport API is exact everywhere it exists: the clock always fits the
+// area actually on screen, whether or not an address bar / browser
+// chrome is showing, in split-screen, after rotation, and in kiosk
+// browsers. Faces resize themselves via ResizeObserver when this
+// changes the stage size.
+function applyViewport() {
+  const vv = window.visualViewport;
+  if (!vv) return;
+  stage.style.height = `${vv.height}px`;
+  stage.style.transform = vv.offsetTop
+    ? `translateY(${vv.offsetTop}px)`
+    : "";
+}
+if (window.visualViewport) {
+  window.visualViewport.addEventListener("resize", applyViewport);
+  window.visualViewport.addEventListener("scroll", applyViewport);
+}
+window.addEventListener("orientationchange", applyViewport);
+
 // --- boot -------------------------------------------------------------
+applyViewport();
 applyAspect();
 mountFace(faceById(settings.face));
 showHintBriefly();

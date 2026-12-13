@@ -11,7 +11,11 @@
 
 html, body {
   margin: 0;
-  height: 100%;
+  height: 100vh;
+  /* Dynamic viewport height: tracks the *visible* area as mobile
+     browser chrome (address bar) shows and hides, instead of the
+     taller layout viewport that leaves the bottom cut off. */
+  height: 100dvh;
   background: var(--bg);
   color: var(--fg);
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -24,7 +28,11 @@ html, body {
 
 #stage {
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 100vh;
+  height: 100dvh;
   background: var(--bg);
   cursor: none;
 }
