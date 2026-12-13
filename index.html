@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#000000">
+  <meta name="description" content="CoolClock — a fullscreen clock for an old tablet. Pong face first, more faces to come.">
+  <title>CoolClock</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <main id="stage" aria-label="Clock">
+    <div id="face-root"></div>
+    <div id="dimmer" aria-hidden="true"></div>
+    <div id="hint" role="status">Tap to change face &middot; long-press for settings</div>
+
+    <section id="settings" hidden aria-label="Settings">
+      <div class="settings-card">
+        <h1>CoolClock settings</h1>
+
+        <div class="row">
+          <span>Face</span>
+          <div id="face-buttons" class="button-group"></div>
+        </div>
+
+        <label class="row">
+          <span>24-hour time</span>
+          <input type="checkbox" id="set-hour24">
+        </label>
+
+        <label class="row">
+          <span>Sound</span>
+          <input type="checkbox" id="set-sound">
+        </label>
+
+        <label class="row">
+          <span>Dim at night (10pm&ndash;7am)</span>
+          <input type="checkbox" id="set-night-dim">
+        </label>
+
+        <div class="row">
+          <span>Playfield</span>
+          <div class="button-group" id="aspect-buttons">
+            <button type="button" data-aspect="fill">Fill screen</button>
+            <button type="button" data-aspect="4:3">Authentic 4:3</button>
+          </div>
+        </div>
+
+        <div class="row">
+          <span>Pong style</span>
+          <div class="button-group" id="pong-style-buttons">
+            <button type="button" data-pong-style="arcade">1972 arcade</button>
+            <button type="button" data-pong-style="home">Home Pong</button>
+          </div>
+        </div>
+
+        <div class="row actions">
+          <button type="button" id="fullscreen-button">Fullscreen</button>
+          <button type="button" id="close-settings">Done</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
