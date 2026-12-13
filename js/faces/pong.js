@@ -69,14 +69,15 @@ export const pongFace = {
     let hits = 0;
     let serveAt = 0; // timestamp (ms) when the ball re-enters after a point
     let serveDirection = 1;
-    let approachOffset = { left: 0, right: 0 }; // desired hit offset per paddle
     let rallyCount = 0;
+    let approachId = 0; // increments every serve/hit; plans key off it
+    let simTime = 0; // seconds of simulation, for paddle behaviour
     let speedFactor = 1; // gentle alignment so points land on the minute
 
     const ball = { x: 0, y: 0.5, vx: 0, vy: 0, live: false };
     const paddles = {
-      left: { y: 0.5 },
-      right: { y: 0.5 },
+      left: { y: 0.5, vel: 0, plan: null, lastOffset: 0, phase: 0 },
+      right: { y: 0.5, vel: 0, plan: null, lastOffset: 0, phase: 2.1 },
     };
 
     function baseSpeed() {
@@ -92,24 +93,54 @@ export const pongFace = {
 
     function serve(direction) {
       rallyCount += 1;
+      approachId += 1;
       hits = 0;
       speedFactor = 1;
       ball.x = aspect / 2;
       ball.y = 0.35 + ((rallyCount * 37) % 30) / 100; // vary serve height
-      const ratio = SEGMENT_RATIOS[(rallyCount * 3) % SEGMENT_RATIOS.length] * 0.6;
+      const ratio =
+        SEGMENT_RATIOS[Math.floor(Math.random() * SEGMENT_RATIOS.length)] * 0.6;
       ball.vx = direction * rallySpeed();
       ball.vy = ratio * Math.abs(ball.vx);
       ball.live = true;
-      pickApproachOffsets();
+      limitReturnAngle(direction > 0 ? "left" : "right");
     }
 
-    function pickApproachOffsets() {
-      // Where on the paddle each side aims to meet the ball, as a
-      // fraction of paddle height. Varied per rally so return angles
-      // change; kept off the extreme ends most of the time.
-      const choices = [-0.32, -0.18, -0.06, 0.06, 0.18, 0.32];
-      approachOffset.left = choices[(rallyCount * 2 + 1) % choices.length];
-      approachOffset.right = choices[(rallyCount * 3 + 4) % choices.length];
+    // --- human-ish paddle behaviour ----------------------------------
+    // Each approach gets a plan, like a person playing: where on the
+    // paddle they mean to meet the ball (any of the eight segments,
+    // ends included, so return angles genuinely vary), a reaction
+    // delay, an imperfect first read that sharpens as the ball nears,
+    // and a style — steady, eager, or a last-minute dash. A safety
+    // lunge guarantees the save unless the point is the deliberate
+    // clock miss.
+    function makePlan(side) {
+      const paddle = paddles[side];
+      const centres = [-0.42, -0.3, -0.18, -0.06, 0.06, 0.18, 0.3, 0.42];
+      const weights = [2, 3, 3, 2, 2, 3, 3, 2];
+      let offset = 0;
+      for (let tries = 0; tries < 8; tries += 1) {
+        let r = Math.random() * weights.reduce((a, b) => a + b, 0);
+        let i = 0;
+        while (r > weights[i]) { r -= weights[i]; i += 1; }
+        offset = centres[i] + (Math.random() - 0.5) * 0.05;
+        // Don't repeat (nearly) the same contact point as last time.
+        if (Math.abs(offset - paddle.lastOffset) > 0.12) break;
+      }
+      const roll = Math.random();
+      paddle.plan = {
+        approachId,
+        offset: Math.max(-0.4, Math.min(0.4, offset)),
+        startedAt: simTime,
+        reactDelay: 0.12 + Math.random() * 0.33,
+        readError: (Math.random() - 0.5) * 0.16,
+        style: roll < 0.25 ? "late" : roll < 0.45 ? "eager" : "steady",
+        dashAt: 0.35 + Math.random() * 0.3, // seconds before arrival
+        maxSpeed: 0.75 + Math.random() * 0.45,
+        accel: 3.5 + Math.random() * 2.5,
+        missBelow: Math.random() < 0.5,
+      };
+      return paddle.plan;
     }
 
     // --- sound -------------------------------------------------------
@@ -164,6 +195,22 @@ export const pongFace = {
       return foldY(ball.y + ball.vy * t, TOP + BALL / 2, BOTTOM - BALL / 2);
     }
 
+    function limitReturnAngle(fromSide) {
+      // The paddles stop short of the top (like the original), so a
+      // ball arriving in the very top strip cannot be returned at
+      // all. Flatten steep returns that would land there, so rallies
+      // only end at the deliberate clock miss.
+      const other = fromSide === "left" ? "right" : "left";
+      const faceX = other === "left" ? paddleX(other) + PADDLE_W : paddleX(other);
+      let guard = 0;
+      while (guard < 12) {
+        const intercept = predictedYAt(faceX);
+        if (intercept >= TOP + 0.05 && intercept <= BOTTOM - 0.02) break;
+        ball.vy *= 0.72;
+        guard += 1;
+      }
+    }
+
     function clampPaddleY(y) {
       // The original paddles stop short of the top; keep that gap.
       const min = TOP + PADDLE_H / 2 + 0.035;
@@ -171,14 +218,26 @@ export const pongFace = {
       return Math.min(Math.max(y, min), max);
     }
 
-    function movePaddle(side, targetY, dt) {
+    function movePaddle(side, targetY, dt, maxSpeed = 0.9, accel = 5, gain = 6) {
+      // Velocity-based movement with acceleration, so paddles speed
+      // up, settle, and overshoot a touch like a hand on a knob
+      // rather than gliding at one constant rate.
       const paddle = paddles[side];
-      const maxStep = 0.9 * dt; // height-units per second
       const delta = clampPaddleY(targetY) - paddle.y;
-      paddle.y += Math.max(-maxStep, Math.min(maxStep, delta));
+      const desired = Math.max(-maxSpeed, Math.min(maxSpeed, delta * gain));
+      const dv = desired - paddle.vel;
+      const maxDv = accel * dt;
+      paddle.vel += Math.max(-maxDv, Math.min(maxDv, dv));
+      paddle.y += paddle.vel * dt;
+      const clamped = clampPaddleY(paddle.y);
+      if (clamped !== paddle.y) {
+        paddle.y = clamped;
+        paddle.vel = 0;
+      }
     }
 
     function step(dt, nowDate) {
+      simTime += dt;
       const target = scoreForTime(nowDate, settings.hour24);
       const miss = nextMiss(nowDate);
       const msToBoundary = miss.at.getTime() - nowDate.getTime();
@@ -241,6 +300,19 @@ export const pongFace = {
           );
         }
         speedFactor += (targetFactor - speedFactor) * Math.min(1, dt * 1.5);
+        if (receiving === missSide && msToBoundary < 7000) {
+          // Final approach to the conceding paddle: align this exit
+          // directly with the boundary so the miss decision and the
+          // clock agree, even after a lively rally.
+          const exitNow =
+            Math.abs((missSide === "left" ? -BALL : aspect + BALL) - ball.x) /
+            Math.abs(ball.vx);
+          const desired = Math.max(0.05, msToBoundary / 1000);
+          const direct = speedFactor * (exitNow / desired);
+          if (direct > 0.55 && direct < 1.55) {
+            speedFactor += (direct - speedFactor) * Math.min(1, dt * 4);
+          }
+        }
         const applied = rallySpeed() / Math.abs(ball.vx);
         ball.vx *= applied;
         ball.vy *= applied;
@@ -248,11 +320,21 @@ export const pongFace = {
 
       // Paddle targets.
       for (const side of ["left", "right"]) {
+        const paddle = paddles[side];
         if (side !== receiving) {
-          // Drift back toward centre, loosely shadowing the ball.
-          movePaddle(side, 0.5 + (ball.y - 0.5) * 0.35, dt);
+          // Idle: drift home, loosely shadow the ball, small wander —
+          // never frozen waiting.
+          const idleY =
+            0.5 +
+            (ball.y - 0.5) * 0.25 +
+            Math.sin(simTime * 0.7 + paddle.phase) * 0.045;
+          movePaddle(side, idleY, dt, 0.4, 2.5);
           continue;
         }
+        if (!paddle.plan || paddle.plan.approachId !== approachId) {
+          makePlan(side);
+        }
+        const plan = paddle.plan;
         const faceX = side === "left" ? paddleX(side) + PADDLE_W : paddleX(side);
         const interceptY = predictedYAt(faceX);
         const exitSeconds =
@@ -260,21 +342,83 @@ export const pongFace = {
           Math.abs(ball.vx);
         const arrivalSeconds =
           exitSeconds - (PADDLE_INSET + PADDLE_W + BALL) / Math.abs(ball.vx);
-        const commitMiss =
+        // Latch the decision: ball-speed alignment can make the
+        // timing condition flicker, and un-committing mid-lunge
+        // would accidentally return the ball.
+        if (
           planning &&
           side === missSide &&
           (boundaryPassed ||
-            (exitSeconds >= msToBoundary / 1000 - 0.3 && arrivalSeconds < 0.5));
+            (exitSeconds >= msToBoundary / 1000 - 0.5 && arrivalSeconds < 0.9))
+        ) {
+          plan.committedMiss = true;
+        }
+        const commitMiss = plan.committedMiss === true;
         if (commitMiss) {
-          // Just miss: park the paddle so the ball grazes past its end.
-          const offset = PADDLE_H / 2 + BALL * 0.8;
+          // Just miss, but look like you tried: lunge so the ball
+          // grazes past the paddle's end.
+          const offset = PADDLE_H / 2 + BALL * 1.8;
           const below = interceptY + offset;
           const above = interceptY - offset;
-          const targetY =
-            below <= BOTTOM - PADDLE_H / 2 ? below : above;
-          movePaddle(side, targetY, dt);
+          const preferBelow = plan.missBelow
+            ? below <= BOTTOM - PADDLE_H / 2
+            : !(above >= TOP + PADDLE_H / 2 + 0.035);
+          const missTarget = preferBelow ? below : above;
+          movePaddle(side, missTarget, dt, 2.2, 14, 14);
+          if (arrivalSeconds < 0.3) {
+            // Settle exactly on the just-miss spot; overshoot here
+            // would accidentally return the ball and break the clock.
+            paddle.y += (clampPaddleY(missTarget) - paddle.y) *
+              Math.min(1, dt * 20);
+            paddle.vel = 0;
+          }
+          continue;
+        }
+        // Imperfect first read, sharpening as the ball approaches.
+        const readError =
+          plan.readError * Math.min(1, Math.max(0, arrivalSeconds) / 1.6);
+        // Near the top/bottom the paddle cannot centre on the ball
+        // (it stops short of the top, like the original), so meet it
+        // with the near end of the paddle instead of whiffing.
+        let effectiveOffset = plan.offset;
+        if (interceptY < TOP + 0.17) effectiveOffset = Math.min(effectiveOffset, -0.28);
+        if (interceptY > BOTTOM - 0.17) effectiveOffset = Math.max(effectiveOffset, 0.28);
+        let targetY = interceptY - effectiveOffset * PADDLE_H + readError;
+        const elapsed = simTime - plan.startedAt;
+        const distance = Math.abs(clampPaddleY(targetY) - paddle.y);
+        if (elapsed < plan.reactDelay && arrivalSeconds > 0.9) {
+          // Still reacting: keep drifting like the idle paddle.
+          movePaddle(side, 0.5 + (ball.y - 0.5) * 0.25, dt, 0.4, 2.5);
+        } else if (
+          plan.style === "late" &&
+          arrivalSeconds > plan.dashAt &&
+          distance / Math.max(0.1, arrivalSeconds - 0.08) < 1.15
+        ) {
+          // Last-minute save in the making: amble, don't commit yet.
+          movePaddle(side, targetY, dt, 0.22, 2);
         } else {
-          movePaddle(side, interceptY - approachOffset[side] * PADDLE_H, dt);
+          let maxSpeed = plan.style === "eager"
+            ? plan.maxSpeed * 1.25
+            : plan.maxSpeed;
+          if (arrivalSeconds < 0.9) {
+            // Safety lunge: whatever the style, actually make the save.
+            // If the planned contact point is no longer reachable,
+            // abandon the fancy angle and just get centred on the ball.
+            const reachable = 2.6 * arrivalSeconds * 0.75;
+            if (distance > reachable) targetY = interceptY - effectiveOffset * PADDLE_H;
+            const distNow = Math.abs(clampPaddleY(targetY) - paddle.y);
+            const needed =
+              (distNow / Math.max(0.05, arrivalSeconds - 0.02)) * 1.25;
+            maxSpeed = Math.min(2.8, Math.max(maxSpeed, needed));
+          }
+          movePaddle(side, targetY, dt, maxSpeed, plan.accel);
+          if (arrivalSeconds < 0.3) {
+            // Final settle on the planned contact point, so a stylish
+            // approach never turns into an accidental whiff.
+            paddle.y += (clampPaddleY(targetY) - paddle.y) *
+              Math.min(1, dt * 20);
+            paddle.vel = 0;
+          }
         }
       }
 
@@ -313,7 +457,9 @@ export const pongFace = {
         ball.vx = (side === "left" ? 1 : -1) * rallySpeed();
         ball.vy = SEGMENT_RATIOS[segment] * Math.abs(ball.vx);
         ball.x = side === "left" ? faceX + BALL / 2 : faceX - BALL / 2;
-        pickApproachOffsets();
+        limitReturnAngle(side);
+        paddles[side].lastOffset = rel;
+        approachId += 1;
         beep(490, 0.045);
       }
 
