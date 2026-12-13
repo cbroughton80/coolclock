@@ -6,8 +6,9 @@
 
 import { pongFace } from "./pong.js";
 import { digitalFace } from "./digital.js";
+import { omarchyFace } from "./omarchy.js";
 
-export const faces = [pongFace, digitalFace];
+export const faces = [pongFace, omarchyFace, digitalFace];
 
 export function faceById(id) {
   return faces.find((face) => face.id === id) || faces[0];
