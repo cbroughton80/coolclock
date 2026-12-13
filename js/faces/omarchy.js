@@ -40,9 +40,44 @@ function timeString(date, hour24) {
   return `${hour24 ? String(h).padStart(2, "0") : h}:${m}`;
 }
 
+const ACCENTS = {
+  green: "110,255,160",
+  amber: "255,190,90",
+  cyan: "110,220,255",
+  white: "235,235,235",
+};
+
 export const omarchyFace = {
   id: "omarchy",
   name: "Omarchy",
+  options: [
+    {
+      key: "effect",
+      label: "Effect",
+      default: "random",
+      choices: [
+        { value: "random", label: "Random" },
+        { value: "decrypt", label: "Decrypt" },
+        { value: "matrix", label: "Matrix" },
+        { value: "laser", label: "Laser" },
+        { value: "wipe", label: "Wipe" },
+        { value: "rain", label: "Rain" },
+        { value: "sparkle", label: "Sparkle" },
+        { value: "none", label: "None" },
+      ],
+    },
+    {
+      key: "accent",
+      label: "Accent",
+      default: "green",
+      choices: [
+        { value: "green", label: "Green" },
+        { value: "amber", label: "Amber" },
+        { value: "cyan", label: "Cyan" },
+        { value: "white", label: "White" },
+      ],
+    },
+  ],
 
   mount(el, ctx) {
     const canvas = document.createElement("canvas");
@@ -84,10 +119,17 @@ export const omarchyFace = {
       cols = cursor - 1;
     }
 
+    const accent = ACCENTS[ctx.faceSettings?.accent] || ACCENTS.green;
+    const accentCss = (alpha) => `rgba(${accent},${alpha})`;
+
     function startEffect(text) {
       currentText = text;
       buildCells(text);
-      effect = EFFECTS[Math.floor(Math.random() * EFFECTS.length)];
+      const chosen = ctx.faceSettings?.effect || "random";
+      effect =
+        chosen === "random"
+          ? EFFECTS[Math.floor(Math.random() * EFFECTS.length)]
+          : chosen;
       effectStart = performance.now();
     }
 
@@ -128,7 +170,7 @@ export const omarchyFace = {
       const text = timeString(nowDate, ctx.settings.hour24);
       if (text !== currentText) startEffect(text);
 
-      const p = Math.min(1, (performance.now() - effectStart) / EFFECT_MS);
+      const p = effect === "none" ? 1 : Math.min(1, (performance.now() - effectStart) / EFFECT_MS);
       const cell = Math.min((W * 0.86) / cols, (H * 0.52) / rows);
       const gridW = cell * cols;
       const gridH = cell * rows;
@@ -140,7 +182,7 @@ export const omarchyFace = {
       g.fillRect(0, 0, W, H);
 
       // Faint terminal backdrop: sparse dots, very dim.
-      g.fillStyle = "rgba(120,255,170,0.05)";
+      g.fillStyle = accentCss(0.05);
       const step = Math.max(26, cell * 0.9);
       for (let x = step / 2; x < W; x += step) {
         for (let y = step / 2; y < H; y += step) {
@@ -152,7 +194,7 @@ export const omarchyFace = {
       g.font = `${Math.max(13, H * 0.026)}px ui-monospace, Menlo, Consolas, monospace`;
       g.textAlign = "left";
       g.textBaseline = "middle";
-      g.fillStyle = "rgba(110,255,160,0.75)";
+      g.fillStyle = accentCss(0.75);
       g.fillText("$ date +%H:%M", originX, originY - cell * 1.1);
 
       g.textAlign = "center";
@@ -168,12 +210,12 @@ export const omarchyFace = {
             if (Math.random() < 0.3) {
               c.glyph = GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
             }
-            g.fillStyle = "rgba(110,255,160,0.55)";
+            g.fillStyle = accentCss(0.55);
             g.fillText(c.glyph, x, y);
           } else if (effect === "matrix") {
             const head = (p / 0.75) * rows;
             if (c.row < head && head - c.row < 2.2) {
-              g.fillStyle = "rgba(110,255,160,0.8)";
+              g.fillStyle = accentCss(0.8);
               g.fillText(
                 GLYPHS[Math.floor(Math.random() * GLYPHS.length)],
                 x,
@@ -192,7 +234,7 @@ export const omarchyFace = {
         if (c.colon && colonDim) {
           g.fillStyle = "rgba(255,255,255,0.25)";
         } else if (age < 0.12 && p < 1) {
-          g.fillStyle = "#baffd2"; // landing flash, green-white
+          g.fillStyle = accentCss(0.95); // landing flash in the accent
         } else if (age < 0.3 && p < 1) {
           g.fillStyle = "#e8fff0";
         } else {
@@ -207,7 +249,7 @@ export const omarchyFace = {
       // Laser scan line while etching.
       if (effect === "laser" && p < 1) {
         const x = originX + gridW * Math.min(1, p / 0.85);
-        g.fillStyle = "rgba(110,255,160,0.85)";
+        g.fillStyle = accentCss(0.85);
         g.fillRect(x, originY - cell * 0.4, 2, gridH + cell * 0.8);
       }
 

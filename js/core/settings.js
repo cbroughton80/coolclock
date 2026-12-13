@@ -1,7 +1,11 @@
 // Settings: defaults + localStorage persistence + URL-parameter overrides.
 // URL parameters win over stored settings and are not persisted, which makes
 // them handy for testing and for kiosk start URLs, e.g.
-//   ?face=pong&hour24=1&aspect=4:3&pongStyle=home
+//   ?face=pong&hour24=1&aspect=4:3
+// Face-specific options live under faceOptions, keyed by face id,
+// e.g. { pong: { style: "home" }, omarchy: { accent: "amber" } }.
+// Each face declares its own options (see docs/FACES.md); the shell
+// renders settings rows only for the currently selected face.
 
 export const DEFAULT_SETTINGS = {
   face: "pong",
@@ -9,7 +13,7 @@ export const DEFAULT_SETTINGS = {
   sound: false,
   nightDim: true,
   aspect: "fill", // "fill" | "4:3"
-  pongStyle: "arcade", // "arcade" | "home"
+  faceOptions: {},
 };
 
 const STORAGE_KEY = "coolclock-settings-v1";
@@ -21,7 +25,18 @@ function fromUrl(params) {
   if (params.has("sound")) out.sound = params.get("sound") === "1";
   if (params.has("nightDim")) out.nightDim = params.get("nightDim") === "1";
   if (params.has("aspect")) out.aspect = params.get("aspect");
-  if (params.has("pongStyle")) out.pongStyle = params.get("pongStyle");
+  // Legacy ?pongStyle=home, plus generic ?opt.<face>.<key>=<value>.
+  const faceOptions = {};
+  if (params.has("pongStyle")) {
+    faceOptions.pong = { style: params.get("pongStyle") };
+  }
+  for (const [key, value] of params) {
+    const match = key.match(/^opt\.([\w-]+)\.([\w-]+)$/);
+    if (match) {
+      faceOptions[match[1]] = { ...faceOptions[match[1]], [match[2]]: value };
+    }
+  }
+  if (Object.keys(faceOptions).length) out.faceOptions = faceOptions;
   return out;
 }
 
@@ -33,7 +48,19 @@ export function loadSettings() {
     stored = {};
   }
   const params = new URLSearchParams(location.search);
-  return { ...DEFAULT_SETTINGS, ...stored, ...fromUrl(params) };
+  const url = fromUrl(params);
+  // Migrate the pre-faceOptions pongStyle setting.
+  const storedFaceOptions = { ...(stored.faceOptions || {}) };
+  if (stored.pongStyle && !storedFaceOptions.pong) {
+    storedFaceOptions.pong = { style: stored.pongStyle };
+  }
+  const faceOptions = { ...storedFaceOptions };
+  for (const [faceId, opts] of Object.entries(url.faceOptions || {})) {
+    faceOptions[faceId] = { ...faceOptions[faceId], ...opts };
+  }
+  const merged = { ...DEFAULT_SETTINGS, ...stored, ...url, faceOptions };
+  delete merged.pongStyle;
+  return merged;
 }
 
 export function saveSettings(settings) {

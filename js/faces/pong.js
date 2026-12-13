@@ -41,6 +41,17 @@ function foldY(y, lo, hi) {
 export const pongFace = {
   id: "pong",
   name: "Pong",
+  options: [
+    {
+      key: "style",
+      label: "Style",
+      default: "arcade",
+      choices: [
+        { value: "arcade", label: "1972 arcade" },
+        { value: "home", label: "Home Pong" },
+      ],
+    },
+  ],
 
   mount(el, ctx) {
     const canvas = document.createElement("canvas");
@@ -49,7 +60,7 @@ export const pongFace = {
     const g = canvas.getContext("2d");
 
     const settings = ctx.settings;
-    const home = settings.pongStyle === "home";
+    const home = ctx.faceSettings?.style === "home";
 
     // Playfield coordinates: height is 1 unit, width is `aspect` units.
     // All sizes below are in height units, so shapes stay square/true

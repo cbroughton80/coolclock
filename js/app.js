@@ -28,6 +28,14 @@ function applyAspect() {
   }
 }
 
+function faceSettingsFor(face) {
+  // The face's declared option defaults, overlaid with the user's
+  // saved choices for that face.
+  const defaults = {};
+  for (const option of face.options || []) defaults[option.key] = option.default;
+  return { ...defaults, ...(settings.faceOptions?.[face.id] || {}) };
+}
+
 function mountFace(face) {
   if (currentHandle) currentHandle.destroy();
   faceRoot.innerHTML = "";
@@ -36,7 +44,11 @@ function mountFace(face) {
   faceRoot.appendChild(el);
   currentFace = face;
   settings.face = face.id;
-  currentHandle = face.mount(el, { settings, now });
+  currentHandle = face.mount(el, {
+    settings,
+    faceSettings: faceSettingsFor(face),
+    now,
+  });
   refreshSettingsUi();
 }
 
@@ -86,7 +98,6 @@ function bindButtonGroup(id, key, dataAttr, onChange) {
   });
 }
 bindButtonGroup("aspect-buttons", "aspect", "aspect", applyAspect);
-bindButtonGroup("pong-style-buttons", "pongStyle", "pongStyle");
 
 function refreshSettingsUi() {
   for (const button of faceButtons.querySelectorAll("button")) {
@@ -98,15 +109,49 @@ function refreshSettingsUi() {
   for (const button of document.querySelectorAll("#aspect-buttons button")) {
     button.setAttribute("aria-pressed", String(button.dataset.aspect === settings.aspect));
   }
-  for (const button of document.querySelectorAll("#pong-style-buttons button")) {
-    button.setAttribute(
-      "aria-pressed",
-      String(button.dataset.pongStyle === settings.pongStyle),
-    );
-  }
+  renderFaceOptions();
   document.getElementById("set-hour24").checked = settings.hour24;
   document.getElementById("set-sound").checked = settings.sound;
   document.getElementById("set-night-dim").checked = settings.nightDim;
+}
+
+function renderFaceOptions() {
+  // Only the current face's options are shown: Pong gets its style,
+  // Omarchy gets its effects/accent, a face with none shows nothing.
+  const container = document.getElementById("face-options");
+  container.innerHTML = "";
+  if (!currentFace?.options?.length) return;
+  const values = faceSettingsFor(currentFace);
+  for (const option of currentFace.options) {
+    const row = document.createElement("div");
+    row.className = "row";
+    const label = document.createElement("span");
+    label.textContent = `${currentFace.name} ${option.label.toLowerCase()}`;
+    row.appendChild(label);
+    const group = document.createElement("div");
+    group.className = "button-group";
+    for (const choice of option.choices) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = choice.label;
+      button.setAttribute(
+        "aria-pressed",
+        String(values[option.key] === choice.value),
+      );
+      button.addEventListener("click", () => {
+        settings.faceOptions = settings.faceOptions || {};
+        settings.faceOptions[currentFace.id] = {
+          ...settings.faceOptions[currentFace.id],
+          [option.key]: choice.value,
+        };
+        saveSettings(settings);
+        mountFace(currentFace);
+      });
+      group.appendChild(button);
+    }
+    row.appendChild(group);
+    container.appendChild(row);
+  }
 }
 
 document.getElementById("close-settings").addEventListener("click", () => {
