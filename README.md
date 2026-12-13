@@ -13,6 +13,8 @@ pitches). A Home Pong style with border lines is in settings. More
 faces (flip, word, seven-segment, ASCII effects) are planned; the
 architecture is built for them — see [docs/FACES.md](docs/FACES.md).
 
+![CoolClock Pong face preview](docs/preview.png)
+
 ## Using it
 
 - **Tap** to change face.
