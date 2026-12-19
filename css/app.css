@@ -75,19 +75,20 @@ html, body {
   transition: opacity 2s linear;
 }
 
-/* Pure-black strip over the top edge (overscan + a few visible px),
-   above every face and the dimmer, below settings. Some tablet
-   browsers/kiosks leave a 1px light row at the very top of the page
-   area on every face; this paints over it whatever its source.
-   The clock's content never uses the top few pixels (score digits
-   start well below), and pixel-shift moves faces at most 3px. */
-#edge-mask {
+/* Thin white frame around all four sides of the visible area.
+   Some tablet browsers/kiosks draw a 1px light line at the very top
+   of the page area that no page paint can cover (it's chrome, above
+   the page); rather than fight it, the frame leans into it — the
+   chrome line becomes the top edge of an intentional border, like
+   the border lines on Home Pong. Inset by the 10px stage overscan
+   so the border sits exactly on the visible viewport edges.
+   Sits above the faces but below the dimmer, so it dims at night
+   with the clock instead of glaring; settings stay above it.
+   Pixel-shift moves faces ±3px underneath; the frame stays put. */
+#frame {
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 16px;
-  background: #000;
+  inset: 10px;
+  border: 2px solid #f4f4f4;
   pointer-events: none;
 }
 
