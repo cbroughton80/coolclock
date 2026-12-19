@@ -644,6 +644,21 @@ export const pongFace = {
           BALL * H,
         );
       }
+
+      // Black edge mask, painted last: a few CSS pixels on every
+      // side. On Christopher's tablet a 1px white line ran the full
+      // width of the top edge in arcade style, where nothing in the
+      // scene paints a full-width line — an unpainted/compositing
+      // edge row showing light from behind the canvas. Masking the
+      // outermost rows guarantees the playfield edge is black
+      // whatever the tablet's scaler does; at 3px it is invisible
+      // against the black field and clips nothing that matters
+      // (net dashes already start below the top).
+      g.fillStyle = "#000";
+      g.fillRect(-4, -4, W + 8, 7); // top
+      g.fillRect(-4, H - 3, W + 8, 7); // bottom
+      g.fillRect(-4, -4, 7, H + 8); // left
+      g.fillRect(W - 3, -4, 7, H + 8); // right
     }
 
     // --- main loop ---------------------------------------------------
