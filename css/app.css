@@ -75,7 +75,7 @@ html, body {
   transition: opacity 2s linear;
 }
 
-/* Thin white frame around all four sides of the visible area.
+/* Thin white border along the top and bottom of the visible area.
    Some tablet browsers/kiosks draw a 1px light line at the very top
    of the page area that no page paint can cover (it's chrome, above
    the page); rather than fight it, the frame leans into it — the
@@ -88,7 +88,8 @@ html, body {
 #frame {
   position: absolute;
   inset: 10px;
-  border: 2px solid #f4f4f4;
+  border-top: 2px solid #f4f4f4;
+  border-bottom: 2px solid #f4f4f4;
   pointer-events: none;
 }
 
