@@ -139,7 +139,7 @@ export const pongFace = {
         if (Math.abs(offset - paddle.lastOffset) > 0.12) break;
       }
       const roll = Math.random();
-      paddle.plan = {
+      const plan = {
         approachId,
         offset: Math.max(-0.4, Math.min(0.4, offset)),
         startedAt: simTime,
@@ -150,7 +150,59 @@ export const pongFace = {
         maxSpeed: 0.75 + Math.random() * 0.45,
         accel: 3.5 + Math.random() * 2.5,
         missBelow: Math.random() < 0.5,
+        feints: [],
+        feintEndArrival: 0, // seconds before arrival when feinting stops
       };
+
+      // Feints: like a person who hasn't quite read the ball yet, the
+      // paddle first drifts to one or two random spots that are
+      // clearly not the intercept, then commits to the save. Count
+      // varies (sometimes none) so it never becomes a pattern. All
+      // feinting ends at least ~0.95s before arrival — before the
+      // safety-lunge window — and targets stay within easy reach of
+      // the save spot, so a feint can never cause a whiff. Short or
+      // fast approaches (serves, late rally) get fewer or no feints.
+      const faceX = side === "left" ? paddleX(side) + PADDLE_W : paddleX(side);
+      const interceptY = predictedYAt(faceX);
+      const saveY = clampPaddleY(interceptY - plan.offset * PADDLE_H);
+      const arrivalAtPlan =
+        Math.abs(faceX - ball.x) / Math.max(0.001, Math.abs(ball.vx));
+      const feintRoll = Math.random();
+      let feintCount = feintRoll < 0.15 ? 0 : feintRoll < 0.6 ? 1 : 2;
+      // Reserve enough time to get from the last feint to the save.
+      plan.feintEndArrival = 0.95 + Math.random() * 0.3;
+      const feintWindow =
+        arrivalAtPlan - plan.reactDelay - plan.feintEndArrival;
+      if (feintWindow < 0.35) feintCount = 0;
+      else if (feintWindow < 0.9) feintCount = Math.min(feintCount, 1);
+
+      let fromY = paddle.y;
+      for (let i = 0; i < feintCount; i += 1) {
+        let feintY = null;
+        for (let tries = 0; tries < 24 && feintY === null; tries += 1) {
+          const candidate = 0.16 + Math.random() * 0.68;
+          if (Math.abs(candidate - saveY) < 0.15) continue; // not the save
+          if (Math.abs(candidate - saveY) > 0.48) continue; // still reachable
+          if (Math.abs(candidate - fromY) < 0.14) continue; // actually move
+          if (Math.abs(candidate - fromY) > 0.42) continue; // arrive in time
+          feintY = candidate;
+        }
+        if (feintY === null) {
+          // Fall back to a spot offset from the save, on whichever
+          // side has room.
+          const dir = saveY > 0.5 ? -1 : 1;
+          feintY = saveY + dir * (0.22 + Math.random() * 0.12);
+        }
+        feintY = clampPaddleY(feintY);
+        plan.feints.push({
+          y: feintY,
+          startAt: plan.reactDelay + (feintWindow * i) / feintCount,
+          endAt: plan.reactDelay + (feintWindow * (i + 1)) / feintCount,
+        });
+        fromY = feintY;
+      }
+
+      paddle.plan = plan;
       return paddle.plan;
     }
 
@@ -397,7 +449,21 @@ export const pongFace = {
         let targetY = interceptY - effectiveOffset * PADDLE_H + readError;
         const elapsed = simTime - plan.startedAt;
         const distance = Math.abs(clampPaddleY(targetY) - paddle.y);
-        if (elapsed < plan.reactDelay && arrivalSeconds > 0.9) {
+        // Active feint, if any. The arrivalSeconds guard is a hard
+        // stop: whatever the elapsed-time schedule says (ball speed
+        // alignment can change arrival), feinting always ends before
+        // the safety-lunge window so the save stays guaranteed.
+        const feint =
+          arrivalSeconds > plan.feintEndArrival
+            ? plan.feints.find(
+                (f) => elapsed >= f.startAt && elapsed < f.endAt,
+              )
+            : null;
+        if (feint) {
+          const feintSpeed =
+            plan.maxSpeed * (plan.style === "eager" ? 1.1 : 0.9);
+          movePaddle(side, feint.y, dt, feintSpeed, plan.accel);
+        } else if (elapsed < plan.reactDelay && arrivalSeconds > 0.9) {
           // Still reacting: keep drifting like the idle paddle.
           movePaddle(side, 0.5 + (ball.y - 0.5) * 0.25, dt, 0.4, 2.5);
         } else if (
@@ -533,8 +599,12 @@ export const pongFace = {
     }
 
     function draw() {
+      // Black overscan past every edge: fractional CSS size x DPR
+      // rounding can leave a hairline of unpainted canvas, and the
+      // pixel-shift drift can expose an edge — neither should ever
+      // show anything but black.
       g.fillStyle = "#000";
-      g.fillRect(0, 0, W, H);
+      g.fillRect(-4, -4, W + 8, H + 8);
       g.fillStyle = "#fff";
 
       if (home) {
@@ -544,10 +614,13 @@ export const pongFace = {
         g.fillRect(0.02 * W, BOTTOM * H, W * 0.96, t);
       }
 
-      // Net: small square dashes down the centre.
+      // Net: small square dashes down the centre. Start one dash
+      // below the top so no dash touches the screen edge — a dash
+      // flush with y=0 reads as a stray white line at the top of
+      // the tablet (and the pixel-shift drift can clip it there).
       const dashH = home ? 0.032 : 0.018;
       const dashW = home ? 0.02 : 0.009;
-      for (let y = TOP; y + dashH <= BOTTOM + 0.001; y += dashH * 2) {
+      for (let y = TOP + dashH; y + dashH <= BOTTOM + 0.001; y += dashH * 2) {
         g.fillRect((aspect / 2 - dashW / 2) * H, y * H, dashW * H, dashH * H);
       }
 
