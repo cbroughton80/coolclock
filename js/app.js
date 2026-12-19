@@ -250,7 +250,11 @@ window.addEventListener("pointerdown", requestWakeLock, { once: true });
 function applyViewport() {
   const vv = window.visualViewport;
   if (!vv) return;
-  stage.style.height = `${vv.height}px`;
+  // +20px preserves the CSS overscan (stage extends 10px past the
+  // visible area top and bottom; see #stage in app.css), so the
+  // translateY(offsetTop) shift can never expose a light row above
+  // the stage when browser chrome moves the visual viewport.
+  stage.style.height = `${vv.height + 20}px`;
   stage.style.transform = vv.offsetTop
     ? `translateY(${vv.offsetTop}px)`
     : "";

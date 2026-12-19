@@ -29,18 +29,21 @@ html, body {
 
 #stage {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 100vh;
-  height: 100dvh;
+  /* Overscan: extend past every viewport edge so a fractional
+     sizing/compositing row at the edge is black page, never an
+     exposed light backdrop. #face-root is inset by the same amount
+     so the clock itself still fills exactly the visible area. */
+  top: -10px;
+  bottom: -10px;
+  left: -10px;
+  right: -10px;
   background: var(--bg);
   cursor: none;
 }
 
 #face-root {
   position: absolute;
-  inset: 0;
+  inset: 10px;
   display: grid;
   place-items: center;
   background: #000;
@@ -70,6 +73,22 @@ html, body {
   opacity: 0;
   pointer-events: none;
   transition: opacity 2s linear;
+}
+
+/* Pure-black strip over the top edge (overscan + a few visible px),
+   above every face and the dimmer, below settings. Some tablet
+   browsers/kiosks leave a 1px light row at the very top of the page
+   area on every face; this paints over it whatever its source.
+   The clock's content never uses the top few pixels (score digits
+   start well below), and pixel-shift moves faces at most 3px. */
+#edge-mask {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 16px;
+  background: #000;
+  pointer-events: none;
 }
 
 #hint {
