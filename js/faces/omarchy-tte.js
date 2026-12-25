@@ -138,6 +138,10 @@ export const omarchyTteFace = {
         background: "#000000",
         seed: Math.floor(Math.random() * 1e9),
         respectReducedMotion: false,
+        // Block glyphs are wider than a monospace cell; scale the
+        // canvas font so a glyph fits its cell instead of spilling
+        // past the right edge.
+        fontScale: 0.55,
       });
     }
 
