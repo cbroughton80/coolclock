@@ -270,12 +270,34 @@ if ("serviceWorker" in navigator) {
     reloading = true;
     window.location.reload();
   });
+  let registration = null;
   window.addEventListener("load", () => {
     navigator.serviceWorker
       .register("sw.js")
-      .then((registration) => registration.update())
+      .then((reg) => {
+        registration = reg;
+        reg.update();
+        // A kiosk clock may stay open for weeks: re-check regularly
+        // so new builds arrive without anyone reopening the page.
+        setInterval(() => reg.update().catch(() => {}), 15 * 60 * 1000);
+      })
       .catch(() => {
         // Offline cache is a bonus; the clock works without it.
       });
+  });
+  document.getElementById("update-button")?.addEventListener("click", async (event) => {
+    const button = event.currentTarget;
+    button.textContent = "Checking…";
+    button.disabled = true;
+    try {
+      const reg = registration || (await navigator.serviceWorker.getRegistration());
+      await reg?.update();
+      // Give a found update a moment to install and take over
+      // (controllerchange reloads us); otherwise reload anyway so
+      // the newest cached build is what is on screen.
+      setTimeout(() => window.location.reload(), 1500);
+    } catch {
+      window.location.reload();
+    }
   });
 }
