@@ -12,7 +12,6 @@ export const DEFAULT_SETTINGS = {
   hour24: false,
   sound: false,
   nightDim: true,
-  aspect: "fill", // "fill" | "4:3"
   faceOptions: {},
 };
 
@@ -24,11 +23,14 @@ function fromUrl(params) {
   if (params.has("hour24")) out.hour24 = params.get("hour24") === "1";
   if (params.has("sound")) out.sound = params.get("sound") === "1";
   if (params.has("nightDim")) out.nightDim = params.get("nightDim") === "1";
-  if (params.has("aspect")) out.aspect = params.get("aspect");
   // Legacy ?pongStyle=home, plus generic ?opt.<face>.<key>=<value>.
   const faceOptions = {};
   if (params.has("pongStyle")) {
     faceOptions.pong = { style: params.get("pongStyle") };
+  }
+  // Legacy ?aspect=4:3: playfield shape is a Pong face option now.
+  if (params.has("aspect")) {
+    faceOptions.pong = { ...faceOptions.pong, playfield: params.get("aspect") };
   }
   for (const [key, value] of params) {
     const match = key.match(/^opt\.([\w-]+)\.([\w-]+)$/);
@@ -54,12 +56,17 @@ export function loadSettings() {
   if (stored.pongStyle && !storedFaceOptions.pong) {
     storedFaceOptions.pong = { style: stored.pongStyle };
   }
+  // Migrate the old global aspect setting to Pong's playfield option.
+  if (stored.aspect && !storedFaceOptions.pong?.playfield) {
+    storedFaceOptions.pong = { ...storedFaceOptions.pong, playfield: stored.aspect };
+  }
   const faceOptions = { ...storedFaceOptions };
   for (const [faceId, opts] of Object.entries(url.faceOptions || {})) {
     faceOptions[faceId] = { ...faceOptions[faceId], ...opts };
   }
   const merged = { ...DEFAULT_SETTINGS, ...stored, ...url, faceOptions };
   delete merged.pongStyle;
+  delete merged.aspect;
   return merged;
 }
 

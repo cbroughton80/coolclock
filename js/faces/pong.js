@@ -51,6 +51,15 @@ export const pongFace = {
         { value: "home", label: "Home Pong" },
       ],
     },
+    {
+      key: "playfield",
+      label: "Playfield",
+      default: "fill",
+      choices: [
+        { value: "fill", label: "Fill screen" },
+        { value: "4:3", label: "Authentic 4:3" },
+      ],
+    },
   ],
 
   mount(el, ctx) {

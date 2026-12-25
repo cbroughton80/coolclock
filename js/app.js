@@ -18,8 +18,10 @@ const settings = loadSettings();
 let currentFace = null;
 let currentHandle = null;
 
-function applyAspect() {
-  if (settings.aspect === "4:3") {
+function applyAspect(face) {
+  // Playfield shape is a per-face option (Pong declares it); faces
+  // without it always fill the screen.
+  if (face && faceSettingsFor(face).playfield === "4:3") {
     faceRoot.style.width = "min(100vw, 133.333dvh)";
     faceRoot.style.height = "min(100dvh, 75vw)";
   } else {
@@ -37,6 +39,7 @@ function faceSettingsFor(face) {
 }
 
 function mountFace(face) {
+  applyAspect(face);
   if (currentHandle) currentHandle.destroy();
   faceRoot.innerHTML = "";
   const el = document.createElement("div");
@@ -86,18 +89,6 @@ bindToggle("set-hour24", "hour24");
 bindToggle("set-sound", "sound");
 bindToggle("set-night-dim", "nightDim");
 
-function bindButtonGroup(id, key, dataAttr, onChange) {
-  const group = document.getElementById(id);
-  group.addEventListener("click", (event) => {
-    const button = event.target.closest("button");
-    if (!button) return;
-    settings[key] = button.dataset[dataAttr];
-    saveSettings(settings);
-    if (onChange) onChange();
-    mountFace(currentFace);
-  });
-}
-bindButtonGroup("aspect-buttons", "aspect", "aspect", applyAspect);
 
 function refreshSettingsUi() {
   for (const button of faceButtons.querySelectorAll("button")) {
@@ -105,9 +96,6 @@ function refreshSettingsUi() {
       "aria-pressed",
       String(button.dataset.faceId === settings.face),
     );
-  }
-  for (const button of document.querySelectorAll("#aspect-buttons button")) {
-    button.setAttribute("aria-pressed", String(button.dataset.aspect === settings.aspect));
   }
   renderFaceOptions();
   document.getElementById("set-hour24").checked = settings.hour24;
@@ -267,7 +255,6 @@ window.addEventListener("orientationchange", applyViewport);
 
 // --- boot -------------------------------------------------------------
 applyViewport();
-applyAspect();
 mountFace(faceById(settings.face));
 showHintBriefly();
 requestWakeLock();
