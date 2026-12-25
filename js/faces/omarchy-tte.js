@@ -111,7 +111,7 @@ export const omarchyTteFace = {
       const rect = el.getBoundingClientRect();
       const cols = Math.max(...asciiTime(currentText || "0:00").split("\n").map((r) => r.length));
       // Monospace advance is ~0.6em; fit width, cap by height.
-      const byWidth = (rect.width * 0.88) / (cols * 0.62);
+      const byWidth = (rect.width * 0.76) / (cols * 0.66);
       const byHeight = (rect.height * 0.52) / 7 / 1.05;
       const size = Math.max(10, Math.min(byWidth, byHeight));
       pre.style.fontSize = `${size}px`;
