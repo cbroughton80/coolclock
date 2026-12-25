@@ -62,7 +62,9 @@ js/core/time.js       time source (supports ?time= / ?speed= for testing)
 js/faces/index.js     face registry — add new faces here
 js/faces/pong.js      Pong clock face
 js/faces/pong-logic.js  pure score/miss logic (unit tested)
-js/faces/omarchy.js   Omarchy-inspired ASCII face
+js/faces/omarchy.js   Omarchy-inspired ASCII face (hand-rolled effects)
+js/faces/omarchy-tte.js  Omarchy face using vendored tte.js (all 37 effects)
+js/vendor/tte-js/     vendored tte.js, MIT (see its LICENSE/notices)
 js/faces/digital.js   plain digital face
 sw.js                 offline cache (versioned)
 manifest.webmanifest  PWA manifest

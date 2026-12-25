@@ -14,7 +14,7 @@
 const GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#$%&*+<>/\\|";
 
 // 5x7 block digit font, '#' = filled cell.
-const FONT = {
+export const BLOCK_FONT = {
   "0": [".###.", "#...#", "#..##", "#.#.#", "##..#", "#...#", ".###."],
   "1": ["..#..", ".##..", "..#..", "..#..", "..#..", "..#..", ".###."],
   "2": [".###.", "#...#", "....#", "...#.", "..#..", ".#...", "#####"],
@@ -30,7 +30,7 @@ const FONT = {
 
 const EFFECTS = ["decrypt", "matrix", "laser", "wipe", "rain", "sparkle"];
 
-function timeString(date, hour24) {
+export function timeString(date, hour24) {
   let h = date.getHours();
   const m = String(date.getMinutes()).padStart(2, "0");
   if (!hour24) {
@@ -99,7 +99,7 @@ export const omarchyFace = {
       cells = [];
       let cursor = 0;
       [...text].forEach((ch) => {
-        const glyph = FONT[ch];
+        const glyph = BLOCK_FONT[ch];
         if (!glyph) return;
         const width = ch === ":" ? 3 : 5; // colon sits tighter
         glyph.forEach((line, row) => {
