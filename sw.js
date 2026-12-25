@@ -1,7 +1,7 @@
 // CoolClock service worker.
 // Bump CACHE_VERSION on every deploy that changes any cached file,
 // otherwise tablets will keep serving the old version from cache.
-const CACHE_VERSION = "coolclock-v19";
+const CACHE_VERSION = "coolclock-v20";
 
 const APP_SHELL = [
   ".",
@@ -15,6 +15,7 @@ const APP_SHELL = [
   "js/faces/pong.js",
   "js/faces/pong-logic.js",
   "js/faces/flip.js",
+  "js/faces/segment.js",
   "js/faces/omarchy.js",
   "js/faces/omarchy-tte.js",
   "js/vendor/tte-js/index.js",
