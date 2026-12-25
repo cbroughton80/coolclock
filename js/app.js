@@ -273,9 +273,22 @@ showHintBriefly();
 requestWakeLock();
 
 if ("serviceWorker" in navigator) {
+  // Actively check for a newer build on every load and reload once
+  // when one takes over, so a kiosk tablet picks up updates instead
+  // of serving a stale cached version indefinitely.
+  const hadController = Boolean(navigator.serviceWorker.controller);
+  let reloading = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!hadController || reloading) return;
+    reloading = true;
+    window.location.reload();
+  });
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("sw.js").catch(() => {
-      // Offline cache is a bonus; the clock works without it.
-    });
+    navigator.serviceWorker
+      .register("sw.js")
+      .then((registration) => registration.update())
+      .catch(() => {
+        // Offline cache is a bonus; the clock works without it.
+      });
   });
 }
