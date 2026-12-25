@@ -108,8 +108,11 @@ export const segmentFace = {
     function resize() {
       const rect = el.getBoundingClientRect();
       const dpr = Math.min(2, window.devicePixelRatio || 1);
-      W = rect.width;
-      H = rect.height;
+      // Cap to the visible window: after rotation the stage can
+      // briefly report a taller box than what is on screen, which
+      // would push the panel below centre.
+      W = Math.min(rect.width, window.innerWidth);
+      H = Math.min(rect.height, window.innerHeight);
       canvas.width = Math.max(1, Math.round(W * dpr));
       canvas.height = Math.max(1, Math.round(H * dpr));
       canvas.style.width = `${W}px`;
@@ -178,7 +181,11 @@ export const segmentFace = {
       const secondText = String(nowDate.getSeconds()).padStart(2, "0");
       const colonOn = nowDate.getSeconds() % 2 === 0;
 
-      g.fillStyle = "#050505";
+      const bg = g.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, "#101012");
+      bg.addColorStop(0.5, "#080809");
+      bg.addColorStop(1, "#0d0d0f");
+      g.fillStyle = bg;
       g.fillRect(0, 0, W, H);
 
       // Layout in digit-height units.
@@ -191,7 +198,7 @@ export const segmentFace = {
         ? gap + colonW * secScale + (digitW * 2 + gap) * secScale
         : 0;
       const totalUnits = mainUnits + secUnits + 0.35; // PM dot room
-      const h = Math.min((W * 0.92) / totalUnits, H * 0.62);
+      const h = Math.min((W * 0.94) / (totalUnits + 0.44), H * 0.66);
       const totalW = totalUnits * h;
       let x = (W - totalW) / 2;
       const y = (H - h) / 2;
@@ -249,6 +256,7 @@ export const segmentFace = {
 
     const observer = new ResizeObserver(resize);
     observer.observe(el);
+    window.visualViewport?.addEventListener("resize", resize);
     resize();
     const timer = setInterval(draw, 100);
 
@@ -256,6 +264,7 @@ export const segmentFace = {
       destroy() {
         clearInterval(timer);
         observer.disconnect();
+        window.visualViewport?.removeEventListener("resize", resize);
         canvas.remove();
       },
     };
