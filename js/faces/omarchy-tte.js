@@ -113,8 +113,17 @@ export const omarchyTteFace = {
       // Monospace advance is ~0.6em; fit width, cap by height.
       const byWidth = (rect.width * 0.76) / (cols * 0.66);
       const byHeight = (rect.height * 0.52) / 7 / 1.05;
-      const size = Math.max(10, Math.min(byWidth, byHeight));
+      let size = Math.max(10, Math.min(byWidth, byHeight));
       pre.style.fontSize = `${size}px`;
+      // Measure the real rendered width (font metrics vary) and
+      // shrink until it fits with margin — estimates alone clipped
+      // the last digit on some screens.
+      const target = Math.min(rect.width, window.innerWidth) * 0.92;
+      const rendered = pre.scrollWidth;
+      if (rendered > target && rendered > 0) {
+        size = Math.max(8, size * (target / rendered));
+        pre.style.fontSize = `${size}px`;
+      }
       prompt.style.fontSize = `${Math.max(13, rect.height * 0.026)}px`;
       prompt.style.marginBottom = `${size * 0.7}px`;
       dateLine.style.fontSize = `${Math.max(14, rect.height * 0.032)}px`;
@@ -123,8 +132,8 @@ export const omarchyTteFace = {
 
     function runEffect(text) {
       currentText = text;
-      fit();
       pre.textContent = asciiTime(text);
+      fit();
       if (animation) animation.destroy();
       const effect =
         chosen === "random"
