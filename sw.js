@@ -1,7 +1,7 @@
 // CoolClock service worker.
 // Bump CACHE_VERSION on every deploy that changes any cached file,
 // otherwise tablets will keep serving the old version from cache.
-const CACHE_VERSION = "coolclock-v17";
+const CACHE_VERSION = "coolclock-v18";
 
 const APP_SHELL = [
   ".",

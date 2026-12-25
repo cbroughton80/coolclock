@@ -178,7 +178,7 @@ export const flipFace = {
     function fit() {
       const rect = el.getBoundingClientRect();
       // Case content is ~4.6 digit-heights wide (5.6 with seconds).
-      const widthUnits = showSeconds ? 5.9 : 4.7;
+      const widthUnits = showSeconds ? 6.7 : 5.5;
       const size = Math.min(rect.width / widthUnits, rect.height / 1.55);
       caseEl.style.fontSize = `${Math.max(24, size)}px`;
       ampmEl.style.fontSize = `${Math.max(12, size * 0.16)}px`;
