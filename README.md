@@ -67,6 +67,7 @@ js/faces/omarchy-tte.js  Omarchy face using vendored tte.js (all 37 effects)
 js/vendor/tte-js/     vendored tte.js, MIT (see its LICENSE/notices)
 js/faces/flip.js      1970s flip clock face
 js/faces/segment.js   1980s LED seven-segment face
+js/faces/timecircuits.js  DeLorean time-circuits homage face
 sw.js                 offline cache (versioned)
 manifest.webmanifest  PWA manifest
 tests/                node --test
