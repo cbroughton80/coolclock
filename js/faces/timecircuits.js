@@ -110,7 +110,12 @@ function drawSegments(canvas, text, colour) {
 }
 
 const CSS = `
-.cc-tc-wrap{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(120% 120% at 50% 40%,#17181a 0%,#050506 70%);}
+.cc-tc-wrap{position:absolute;inset:0;display:grid;place-items:center;}
+.cc-tc-layout{display:flex;gap:.55em;align-items:stretch;}
+.cc-tc-flux{position:relative;width:5.6em;border-radius:.35em;background:linear-gradient(180deg,#3a3d40,#232527 12%,#2c2f31 50%,#1d1f21);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),inset 0 -2px 6px rgba(0,0,0,.8),0 .4em 1.2em rgba(0,0,0,.7);padding:.5em .45em .65em;display:flex;flex-direction:column;}
+.cc-tc-flux canvas{flex:1;width:100%;min-height:0;background:radial-gradient(90% 90% at 50% 45%,#101216 0%,#050607 75%);border-radius:.18em;box-shadow:inset 0 .08em .3em rgba(0,0,0,.95);}
+.cc-tc-flux .cc-tc-label{margin:.45em auto 0;}
+.cc-tc-wrap{background:radial-gradient(120% 120% at 50% 40%,#17181a 0%,#050506 70%);}
 .cc-tc-panel{position:relative;background:linear-gradient(180deg,#43464a,#2a2c2e 12%,#33363a 50%,#222426);border-radius:.35em;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),inset 0 -2px 6px rgba(0,0,0,.8),0 .4em 1.2em rgba(0,0,0,.7);padding:.55em .7em .65em;font-family:"Helvetica Neue",Arial,sans-serif;}
 .cc-tc-screw{position:absolute;width:.32em;height:.32em;border-radius:50%;background:radial-gradient(circle at 35% 30%,#cfd3d6,#6a6e72 55%,#33363a);box-shadow:inset 0 0 2px #000;}
 .cc-tc-screw::after{content:"";position:absolute;left:12%;right:12%;top:46%;height:8%;background:#22252a;transform:rotate(38deg);}
@@ -164,6 +169,15 @@ export const timeCircuitsFace = {
       ],
     },
     {
+      key: "flux",
+      label: "Flux capacitor",
+      default: "on",
+      choices: [
+        { value: "on", label: "On" },
+        { value: "off", label: "Off" },
+      ],
+    },
+    {
       key: "departed",
       label: "Last departed",
       default: "yesterday",
@@ -183,7 +197,10 @@ export const timeCircuitsFace = {
 
     const wrap = document.createElement("div");
     wrap.className = "cc-tc-wrap";
+    const showFlux = ctx.faceSettings?.flux !== "off";
     wrap.innerHTML = `
+      <div class="cc-tc-layout">
+      ${showFlux ? `<div class="cc-tc-flux"><canvas id="cc-tc-flux-canvas"></canvas><div class="cc-tc-label">FLUX CAPACITOR</div></div>` : ""}
       <div class="cc-tc-panel">
         <i class="cc-tc-screw" style="top:.28em;left:.28em"></i>
         <i class="cc-tc-screw" style="top:.28em;right:.28em"></i>
@@ -195,9 +212,11 @@ ${rowHtml("cc-tc-dest")}
         <div class="cc-tc-label">PRESENT TIME</div>
         ${rowHtml("cc-tc-departed")}
         <div class="cc-tc-label">LAST TIME DEPARTED</div>
+      </div>
       </div>`;
     el.appendChild(wrap);
-    const panel = wrap.querySelector(".cc-tc-panel");
+    const panel = wrap.querySelector(".cc-tc-layout");
+    const fluxCanvas = wrap.querySelector("#cc-tc-flux-canvas");
 
     const rows = {
       dest: wrap.querySelector("#cc-tc-dest"),
@@ -223,7 +242,7 @@ ${rowHtml("cc-tc-dest")}
       const w = Math.min(rect.width, window.innerWidth);
       const h = Math.min(rect.height, window.innerHeight);
       // Panel is ~13.4em wide, ~7.6em tall at font-size 1em.
-      panel.style.fontSize = `${Math.max(10, Math.min(w / 14.2, h / 9.6))}px`;
+      panel.style.fontSize = `${Math.max(10, Math.min(w / (showFlux ? 20.6 : 14.2), h / 9.6))}px`;
       tick();
     }
 
@@ -233,6 +252,70 @@ ${rowHtml("cc-tc-dest")}
       setRow(rows.present, now, dotColours.present);
       setRow(rows.departed, presetDate(ctx.faceSettings?.departed || "yesterday", now), dotColours.departed);
     }
+
+
+    // Flux capacitor: three glass tubes in a Y, pulses of light
+    // travelling inward to the centre, like the prop idling.
+    let fluxFrame = null;
+    function drawFlux(nowMs) {
+      if (!fluxCanvas) return;
+      const rect = fluxCanvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) { fluxFrame = requestAnimationFrame(drawFlux); return; }
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      if (fluxCanvas.width !== Math.round(rect.width * dpr)) {
+        fluxCanvas.width = Math.round(rect.width * dpr);
+        fluxCanvas.height = Math.round(rect.height * dpr);
+      }
+      const g = fluxCanvas.getContext("2d");
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const W = rect.width, H = rect.height;
+      g.clearRect(0, 0, W, H);
+      const cx = W / 2, cy = H * 0.44;
+      const ends = [[W * 0.16, H * 0.13], [W * 0.84, H * 0.13], [W * 0.5, H * 0.88]];
+      const t = nowMs / 1000;
+      const flicker = 0.9 + 0.1 * Math.sin(t * 47) * Math.sin(t * 31);
+      for (const [ex, ey] of ends) {
+        // Glass tube
+        g.lineCap = "round";
+        g.strokeStyle = "rgba(160,190,210,0.28)";
+        g.lineWidth = W * 0.105;
+        g.beginPath(); g.moveTo(ex, ey); g.lineTo(cx, cy); g.stroke();
+        g.strokeStyle = "rgba(10,14,18,0.9)";
+        g.lineWidth = W * 0.082;
+        g.beginPath(); g.moveTo(ex, ey); g.lineTo(cx, cy); g.stroke();
+        // End cap / electrode
+        g.fillStyle = "#565b60";
+        g.beginPath(); g.arc(ex, ey, W * 0.062, 0, Math.PI * 2); g.fill();
+        g.fillStyle = "#2c2f33";
+        g.beginPath(); g.arc(ex, ey, W * 0.038, 0, Math.PI * 2); g.fill();
+        // Light nodes travelling inward
+        const nodes = 7;
+        for (let i = 0; i < nodes; i++) {
+          const frac = i / (nodes - 1); // 0 at end, 1 at centre
+          const x = ex + (cx - ex) * frac;
+          const y = ey + (cy - ey) * frac;
+          const pulse = Math.pow(0.5 + 0.5 * Math.sin((frac * 1.6 - t * 1.4) * Math.PI * 2), 3);
+          const glow = (0.25 + 0.75 * pulse) * flicker;
+          g.shadowColor = "rgba(140,220,255,0.95)";
+          g.shadowBlur = W * 0.09 * glow;
+          g.fillStyle = `rgba(${170 + 70 * glow},${225 + 25 * glow},255,${0.35 + 0.65 * glow})`;
+          g.beginPath(); g.arc(x, y, W * (0.026 + 0.02 * pulse), 0, Math.PI * 2); g.fill();
+        }
+        g.shadowBlur = 0;
+      }
+      // Centre junction, breathing
+      const core = 0.75 + 0.25 * Math.sin(t * 2.8);
+      g.shadowColor = "rgba(160,230,255,1)";
+      g.shadowBlur = W * 0.16 * core;
+      g.fillStyle = `rgba(220,245,255,${0.85 * flicker})`;
+      g.beginPath(); g.arc(cx, cy, W * 0.055, 0, Math.PI * 2); g.fill();
+      g.shadowBlur = 0;
+      g.strokeStyle = "rgba(190,220,235,0.5)";
+      g.lineWidth = W * 0.014;
+      g.beginPath(); g.arc(cx, cy, W * 0.085, 0, Math.PI * 2); g.stroke();
+      fluxFrame = requestAnimationFrame(drawFlux);
+    }
+    if (fluxCanvas) fluxFrame = requestAnimationFrame(drawFlux);
 
     const observer = new ResizeObserver(fit);
     observer.observe(el);
@@ -244,6 +327,7 @@ ${rowHtml("cc-tc-dest")}
     return {
       destroy() {
         clearInterval(timer);
+        if (fluxFrame) cancelAnimationFrame(fluxFrame);
         observer.disconnect();
         window.visualViewport?.removeEventListener("resize", fit);
         wrap.remove();
