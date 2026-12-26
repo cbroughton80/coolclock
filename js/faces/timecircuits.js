@@ -40,7 +40,8 @@ const CSS = `
 .cc-tc-screw{position:absolute;width:.32em;height:.32em;border-radius:50%;background:radial-gradient(circle at 35% 30%,#cfd3d6,#6a6e72 55%,#33363a);box-shadow:inset 0 0 2px #000;}
 .cc-tc-screw::after{content:"";position:absolute;left:12%;right:12%;top:46%;height:8%;background:#22252a;transform:rotate(38deg);}
 .cc-tc-head,.cc-tc-row{display:grid;grid-template-columns:2.15em 1.35em 2.9em .95em 1.5em .45em 1.5em;align-items:center;column-gap:.28em;}
-.cc-tc-head{color:#e8e6df;font-weight:700;font-size:.34em;letter-spacing:.14em;text-align:center;margin-bottom:.35em;text-shadow:0 1px 2px #000;}
+.cc-tc-head{color:#e8e6df;font-weight:700;text-align:center;margin-bottom:.12em;text-shadow:0 1px 2px #000;}
+.cc-tc-head span{font-size:.34em;letter-spacing:.14em;}
 .cc-tc-cell{background:linear-gradient(180deg,#0a0a0b,#141415 45%,#060607);border-radius:.09em;box-shadow:inset 0 .06em .18em rgba(0,0,0,.95),inset 0 -1px 0 rgba(255,255,255,.08);text-align:center;padding:.06em 0 .1em;font-family:"Courier New",ui-monospace,monospace;font-weight:700;font-size:1em;line-height:1.05;letter-spacing:.04em;}
 .cc-tc-red{color:#ff3b1f;text-shadow:0 0 .14em rgba(255,59,31,.95),0 0 .45em rgba(255,59,31,.55);}
 .cc-tc-green{color:#39ff4d;text-shadow:0 0 .14em rgba(57,255,77,.9),0 0 .45em rgba(57,255,77,.5);}
