@@ -112,11 +112,15 @@ function drawSegments(canvas, text, colour) {
 const CSS = `
 .cc-tc-wrap{position:absolute;inset:0;display:grid;place-items:center;}
 .cc-tc-layout{display:flex;gap:.55em;align-items:stretch;}
-.cc-tc-flux{position:relative;width:5.6em;border-radius:.35em;background:linear-gradient(180deg,#3a3d40,#232527 12%,#2c2f31 50%,#1d1f21);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),inset 0 -2px 6px rgba(0,0,0,.8),0 .4em 1.2em rgba(0,0,0,.7);padding:.5em .45em .65em;display:flex;flex-direction:column;}
+.cc-tc-flux{position:relative;width:5.6em;border-radius:.35em;background:repeating-linear-gradient(47deg,rgba(255,255,255,.025) 0 3px,transparent 3px 7px),repeating-linear-gradient(-53deg,rgba(0,0,0,.05) 0 4px,transparent 4px 9px),linear-gradient(180deg,#3a3d40,#232527 12%,#2c2f31 50%,#1d1f21);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),inset 0 -2px 6px rgba(0,0,0,.8),0 .4em 1.2em rgba(0,0,0,.7);padding:.5em .45em .65em;display:flex;flex-direction:column;}
+.cc-tc-warn{display:grid;gap:.18em;margin-bottom:.45em;}
+.cc-tc-warn span{background:linear-gradient(180deg,#e8e2d4,#cfc7b2);color:#22201a;font-size:.26em;font-weight:800;letter-spacing:.12em;text-align:center;padding:.3em .2em;border-radius:.1em;box-shadow:inset 0 1px 0 #fff,0 1px 2px rgba(0,0,0,.6);}
+.cc-tc-flux-glass{position:relative;flex:1;display:flex;}
+.cc-tc-flux-glass::after{content:"";position:absolute;inset:0;border-radius:.18em;background:linear-gradient(115deg,rgba(255,255,255,.14) 0%,rgba(255,255,255,.03) 28%,transparent 45%,transparent 70%,rgba(255,255,255,.06) 100%);pointer-events:none;}
 .cc-tc-flux canvas{flex:1;width:100%;min-height:0;background:radial-gradient(90% 90% at 50% 45%,#101216 0%,#050607 75%);border-radius:.18em;box-shadow:inset 0 .08em .3em rgba(0,0,0,.95);}
 .cc-tc-flux .cc-tc-label{margin:.45em auto 0;font-size:.3em;letter-spacing:.16em;white-space:nowrap;}
 .cc-tc-wrap{background:radial-gradient(120% 120% at 50% 40%,#17181a 0%,#050506 70%);}
-.cc-tc-panel{position:relative;background:linear-gradient(180deg,#43464a,#2a2c2e 12%,#33363a 50%,#222426);border-radius:.35em;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),inset 0 -2px 6px rgba(0,0,0,.8),0 .4em 1.2em rgba(0,0,0,.7);padding:.55em .7em .65em;font-family:"Helvetica Neue",Arial,sans-serif;}
+.cc-tc-panel{position:relative;background:repeating-linear-gradient(47deg,rgba(255,255,255,.025) 0 3px,transparent 3px 7px),repeating-linear-gradient(-53deg,rgba(0,0,0,.05) 0 4px,transparent 4px 9px),linear-gradient(180deg,#43464a,#2a2c2e 12%,#33363a 50%,#222426);border-radius:.35em;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),inset 0 -2px 6px rgba(0,0,0,.8),0 .4em 1.2em rgba(0,0,0,.7);padding:.55em .7em .65em;font-family:"Helvetica Neue",Arial,sans-serif;}
 .cc-tc-screw{position:absolute;width:.32em;height:.32em;border-radius:50%;background:radial-gradient(circle at 35% 30%,#cfd3d6,#6a6e72 55%,#33363a);box-shadow:inset 0 0 2px #000;}
 .cc-tc-screw::after{content:"";position:absolute;left:12%;right:12%;top:46%;height:8%;background:#22252a;transform:rotate(38deg);}
 .cc-tc-head,.cc-tc-row{display:grid;grid-template-columns:2.15em 1.35em 2.9em .95em 1.5em .45em 1.5em;align-items:center;column-gap:.28em;}
@@ -200,7 +204,7 @@ export const timeCircuitsFace = {
     const showFlux = ctx.faceSettings?.flux !== "off";
     wrap.innerHTML = `
       <div class="cc-tc-layout">
-      ${showFlux ? `<div class="cc-tc-flux"><canvas id="cc-tc-flux-canvas"></canvas><div class="cc-tc-label">FLUX CAPACITOR</div></div>` : ""}
+      ${showFlux ? `<div class="cc-tc-flux"><div class="cc-tc-warn"><span>DISCONNECT CAPACITOR DRIVE</span><span>BEFORE OPENING</span><span>SHIELD EYES FROM LIGHT</span></div><div class="cc-tc-flux-glass"><canvas id="cc-tc-flux-canvas"></canvas></div><div class="cc-tc-label">FLUX CAPACITOR</div></div>` : ""}
       <div class="cc-tc-panel">
         <i class="cc-tc-screw" style="top:.28em;left:.28em"></i>
         <i class="cc-tc-screw" style="top:.28em;right:.28em"></i>
@@ -301,6 +305,25 @@ ${rowHtml("cc-tc-dest")}
           g.fillStyle = `rgba(${170 + 70 * glow},${225 + 25 * glow},255,${0.35 + 0.65 * glow})`;
           g.beginPath(); g.arc(x, y, W * (0.026 + 0.02 * pulse), 0, Math.PI * 2); g.fill();
         }
+        g.shadowBlur = 0;
+        // Crackling lightning along the tube, re-jittered each frame
+        const dx = cx - ex, dy = cy - ey;
+        const len = Math.hypot(dx, dy) || 1;
+        const px = -dy / len, py = dx / len;
+        g.strokeStyle = `rgba(164,234,248,${0.55 * flicker})`;
+        g.lineWidth = W * 0.016;
+        g.shadowColor = "rgba(140,220,255,0.9)";
+        g.shadowBlur = W * 0.05;
+        g.beginPath();
+        const steps = 9;
+        for (let i = 0; i <= steps; i++) {
+          const frac = i / steps;
+          const jitter = (i === 0 || i === steps) ? 0 : (Math.random() - 0.5) * W * 0.055;
+          const x = ex + dx * frac + px * jitter;
+          const y = ey + dy * frac + py * jitter;
+          if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+        }
+        g.stroke();
         g.shadowBlur = 0;
       }
       // Centre junction, breathing
