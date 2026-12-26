@@ -114,7 +114,7 @@ const CSS = `
 .cc-tc-layout{display:flex;gap:.55em;align-items:stretch;}
 .cc-tc-flux{position:relative;width:5.6em;border-radius:.35em;background:linear-gradient(180deg,#3a3d40,#232527 12%,#2c2f31 50%,#1d1f21);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),inset 0 -2px 6px rgba(0,0,0,.8),0 .4em 1.2em rgba(0,0,0,.7);padding:.5em .45em .65em;display:flex;flex-direction:column;}
 .cc-tc-flux canvas{flex:1;width:100%;min-height:0;background:radial-gradient(90% 90% at 50% 45%,#101216 0%,#050607 75%);border-radius:.18em;box-shadow:inset 0 .08em .3em rgba(0,0,0,.95);}
-.cc-tc-flux .cc-tc-label{margin:.45em auto 0;}
+.cc-tc-flux .cc-tc-label{margin:.45em auto 0;font-size:.3em;letter-spacing:.16em;white-space:nowrap;}
 .cc-tc-wrap{background:radial-gradient(120% 120% at 50% 40%,#17181a 0%,#050506 70%);}
 .cc-tc-panel{position:relative;background:linear-gradient(180deg,#43464a,#2a2c2e 12%,#33363a 50%,#222426);border-radius:.35em;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),inset 0 -2px 6px rgba(0,0,0,.8),0 .4em 1.2em rgba(0,0,0,.7);padding:.55em .7em .65em;font-family:"Helvetica Neue",Arial,sans-serif;}
 .cc-tc-screw{position:absolute;width:.32em;height:.32em;border-radius:50%;background:radial-gradient(circle at 35% 30%,#cfd3d6,#6a6e72 55%,#33363a);box-shadow:inset 0 0 2px #000;}
