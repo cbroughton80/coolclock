@@ -114,7 +114,7 @@ const CSS = `
 .cc-tc-layout{display:flex;gap:.55em;align-items:stretch;}
 .cc-tc-flux{position:relative;width:5.6em;border-radius:.35em;background:repeating-linear-gradient(47deg,rgba(255,255,255,.025) 0 3px,transparent 3px 7px),repeating-linear-gradient(-53deg,rgba(0,0,0,.05) 0 4px,transparent 4px 9px),linear-gradient(180deg,#3a3d40,#232527 12%,#2c2f31 50%,#1d1f21);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),inset 0 -2px 6px rgba(0,0,0,.8),0 .4em 1.2em rgba(0,0,0,.7);padding:.5em .45em .65em;display:flex;flex-direction:column;}
 .cc-tc-warn{display:grid;gap:.18em;margin-bottom:.45em;}
-.cc-tc-warn span{background:linear-gradient(180deg,#e8e2d4,#cfc7b2);color:#22201a;font-size:.26em;font-weight:800;letter-spacing:.12em;text-align:center;padding:.3em .2em;border-radius:.1em;box-shadow:inset 0 1px 0 #fff,0 1px 2px rgba(0,0,0,.6);}
+.cc-tc-warn span{background:linear-gradient(180deg,#e8e2d4,#cfc7b2);color:#22201a;font-size:.225em;font-weight:800;letter-spacing:.08em;white-space:nowrap;text-align:center;padding:.3em .2em;border-radius:.1em;box-shadow:inset 0 1px 0 #fff,0 1px 2px rgba(0,0,0,.6);}
 .cc-tc-flux-glass{position:relative;flex:1;display:flex;}
 .cc-tc-flux-glass::after{content:"";position:absolute;inset:0;border-radius:.18em;background:linear-gradient(115deg,rgba(255,255,255,.14) 0%,rgba(255,255,255,.03) 28%,transparent 45%,transparent 70%,rgba(255,255,255,.06) 100%);pointer-events:none;}
 .cc-tc-flux canvas{flex:1;width:100%;min-height:0;background:radial-gradient(90% 90% at 50% 45%,#101216 0%,#050607 75%);border-radius:.18em;box-shadow:inset 0 .08em .3em rgba(0,0,0,.95);}
